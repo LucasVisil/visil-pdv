@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { api } from '../services/api'
+import { db } from '../db'
+import { syncFromServer, syncPendingSales } from '../services/sync'
 import AppLayout from '../layouts/AppLayout.vue'
 
 interface Product {
@@ -34,6 +36,7 @@ const discount = ref(0)
 const showReceipt = ref(false)
 const lastSale = ref<any>(null)
 const error = ref('')
+const isOnline = ref(navigator.onLine)
 
 const paymentOptions = [
   { value: 'DINHEIRO', label: 'Dinheiro' },
@@ -88,6 +91,36 @@ function changeQuantity(productId: string, delta: number) {
   if (item.quantity <= 0) removeFromCart(productId)
 }
 
+async function loadProducts() {
+  try {
+    if (isOnline.value) {
+      const response = await api.get<{ data: Product[] }>('/products')
+      products.value = response.data
+    } else {
+      const local = await db.products.toArray()
+      products.value = local as any
+    }
+  } catch {
+    const local = await db.products.toArray()
+    products.value = local as any
+  }
+}
+
+async function loadCustomers() {
+  try {
+    if (isOnline.value) {
+      const response = await api.get<{ data: Customer[] }>('/customers')
+      customers.value = response.data
+    } else {
+      const local = await db.customers.toArray()
+      customers.value = local as any
+    }
+  } catch {
+    const local = await db.customers.toArray()
+    customers.value = local as any
+  }
+}
+
 async function finalizeSale() {
   error.value = ''
   if (cart.value.length === 0) {
@@ -100,24 +133,56 @@ async function finalizeSale() {
   }
 
   try {
-    const response = await api.post<{ data: any }>('/sales', {
-      customerId: selectedCustomer.value?.id,
-      payment: payment.value,
-      discount: discount.value,
-      items: cart.value.map((i) => ({
-        productId: i.productId,
-        quantity: i.quantity,
-        unitPrice: i.unitPrice,
-      })),
-    })
+    if (isOnline.value) {
+      const response = await api.post<{ data: any }>('/sales', {
+        customerId: selectedCustomer.value?.id,
+        payment: payment.value,
+        discount: discount.value,
+        items: cart.value.map((i) => ({
+          productId: i.productId,
+          quantity: i.quantity,
+          unitPrice: i.unitPrice,
+        })),
+      })
+      lastSale.value = response.data
+    } else {
+      const tempId = `offline-${Date.now()}`
+      await db.pendingSales.add({
+        tempId,
+        tenantId: '',
+        customerId: selectedCustomer.value?.id ?? null,
+        payment: payment.value,
+        discount: discount.value,
+        total: finalTotal.value,
+        items: cart.value.map(i => ({
+          productId: i.productId,
+          name: i.name,
+          quantity: i.quantity,
+          unitPrice: i.unitPrice,
+          total: i.unitPrice * i.quantity,
+        })),
+        createdAt: new Date().toISOString(),
+        synced: false,
+      })
+      lastSale.value = {
+        customer: selectedCustomer.value ? { name: selectedCustomer.value.name } : null,
+        items: cart.value.map(i => ({
+          product: { name: i.name },
+          quantity: i.quantity,
+          total: i.unitPrice * i.quantity,
+        })),
+        total: finalTotal.value,
+        payment: payment.value,
+        offline: true,
+      }
+    }
 
-    lastSale.value = response.data
     showReceipt.value = true
     cart.value = []
     discount.value = 0
     selectedCustomer.value = null
     payment.value = 'DINHEIRO'
-    await loadProducts()
+    if (isOnline.value) await loadProducts()
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : 'Erro ao finalizar venda'
   }
@@ -127,17 +192,21 @@ function formatCurrency(value: number) {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value)
 }
 
-async function loadProducts() {
-  const response = await api.get<{ data: Product[] }>('/products')
-  products.value = response.data
-}
-
-async function loadCustomers() {
-  const response = await api.get<{ data: Customer[] }>('/customers')
-  customers.value = response.data
-}
-
 onMounted(async () => {
+  window.addEventListener('online', async () => {
+    isOnline.value = true
+    await syncFromServer()
+    await syncPendingSales()
+    await loadProducts()
+    await loadCustomers()
+  })
+  window.addEventListener('offline', () => {
+    isOnline.value = false
+  })
+
+  if (isOnline.value) {
+    await syncFromServer()
+  }
   await loadProducts()
   await loadCustomers()
 })
@@ -147,9 +216,14 @@ onMounted(async () => {
   <AppLayout>
     <div class="flex gap-6 h-[calc(100vh-130px)]">
 
-      <!-- Painel esquerdo: busca + produtos -->
       <div class="flex-1 flex flex-col gap-4">
-        <h2 class="text-2xl font-semibold">PDV</h2>
+        <div class="flex items-center justify-between">
+          <h2 class="text-2xl font-semibold">PDV</h2>
+          <div class="flex items-center gap-2">
+            <div :class="isOnline ? 'bg-green-500' : 'bg-red-500'" class="w-2 h-2 rounded-full"></div>
+            <span class="text-xs text-gray-400">{{ isOnline ? 'Online' : 'Offline - vendas salvas localmente' }}</span>
+          </div>
+        </div>
 
         <input
           v-model="search"
@@ -174,7 +248,6 @@ onMounted(async () => {
         </div>
       </div>
 
-      <!-- Painel direito: carrinho -->
       <div class="w-80 flex flex-col bg-gray-900 border border-gray-800 rounded-xl p-4">
         <h3 class="font-semibold text-lg mb-3">Carrinho</h3>
 
@@ -182,7 +255,6 @@ onMounted(async () => {
           {{ error }}
         </div>
 
-        <!-- Cliente -->
         <div class="mb-3">
           <label class="text-xs text-gray-400 block mb-1">Cliente (opcional)</label>
           <select
@@ -194,7 +266,6 @@ onMounted(async () => {
           </select>
         </div>
 
-        <!-- Itens do carrinho -->
         <div class="flex-1 overflow-y-auto space-y-2 mb-3">
           <div v-if="cart.length === 0" class="text-gray-500 text-sm text-center py-8">
             Nenhum item adicionado
@@ -219,7 +290,6 @@ onMounted(async () => {
           </div>
         </div>
 
-        <!-- Desconto -->
         <div class="mb-3">
           <label class="text-xs text-gray-400 block mb-1">Desconto (R$)</label>
           <input
@@ -231,7 +301,6 @@ onMounted(async () => {
           />
         </div>
 
-        <!-- Pagamento -->
         <div class="mb-3">
           <label class="text-xs text-gray-400 block mb-1">Pagamento</label>
           <div class="grid grid-cols-2 gap-1">
@@ -247,7 +316,6 @@ onMounted(async () => {
           </div>
         </div>
 
-        <!-- Total -->
         <div class="border-t border-gray-700 pt-3 mb-3">
           <div class="flex justify-between text-sm text-gray-400 mb-1">
             <span>Subtotal</span>
@@ -278,12 +346,15 @@ onMounted(async () => {
       <div class="bg-gray-900 rounded-2xl p-6 w-full max-w-sm border border-gray-800">
         <div class="text-center mb-4">
           <span class="text-4xl">✅</span>
-          <h3 class="text-xl font-bold mt-2">Venda Finalizada!</h3>
+          <h3 class="text-xl font-bold mt-2">
+            {{ lastSale?.offline ? 'Venda Salva Offline!' : 'Venda Finalizada!' }}
+          </h3>
+          <p v-if="lastSale?.offline" class="text-yellow-400 text-xs mt-1">Sera sincronizada quando voltar online</p>
           <p class="text-gray-400 text-sm mt-1">{{ lastSale?.customer?.name ?? 'Venda avulsa' }}</p>
         </div>
 
         <div class="space-y-1 mb-4">
-          <div v-for="item in lastSale?.items" :key="item.id" class="flex justify-between text-sm">
+          <div v-for="(item, index) in lastSale?.items" :key="index" class="flex justify-between text-sm">
             <span class="text-gray-400">{{ item.product.name }} x{{ item.quantity }}</span>
             <span>{{ formatCurrency(Number(item.total)) }}</span>
           </div>
