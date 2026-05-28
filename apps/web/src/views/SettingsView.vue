@@ -23,7 +23,19 @@ const form = ref({
   storeAddress: '',
   storePhone: '',
   receiptFooter: '',
+  storeLogo: '',
 })
+
+function handleLogoUpload(event: Event) {
+  const input = event.target as HTMLInputElement
+  if (!input.files?.[0]) return
+  const file = input.files[0]
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    form.value.storeLogo = e.target?.result as string
+  }
+  reader.readAsDataURL(file)
+}
 
 async function loadSettings() {
   loading.value = true
@@ -35,6 +47,7 @@ async function loadSettings() {
       storeAddress: response.data.storeAddress ?? '',
       storePhone: response.data.storePhone ?? '',
       receiptFooter: response.data.receiptFooter ?? '',
+      storeLogo: response.data.storeLogo ?? '',
     }
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : 'Erro ao carregar configuracoes'
@@ -77,7 +90,6 @@ onMounted(loadSettings)
       <div v-if="loading" class="text-gray-400">Carregando...</div>
 
       <div v-else class="space-y-6">
-        <!-- Informações da loja -->
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
           <h3 class="text-lg font-semibold mb-4">Informacoes da Loja</h3>
           <div class="space-y-4">
@@ -108,10 +120,36 @@ onMounted(loadSettings)
                 class="w-full bg-gray-800 text-white rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
+            <div>
+              <label class="text-sm text-gray-400 block mb-1">Logo da Loja</label>
+              <div class="flex items-center gap-4">
+                <div v-if="form.storeLogo" class="w-16 h-16 rounded-lg overflow-hidden border border-gray-700">
+                  <img :src="form.storeLogo" alt="Logo" class="w-full h-full object-contain bg-gray-800" />
+                </div>
+                <div v-else class="w-16 h-16 rounded-lg border border-gray-700 bg-gray-800 flex items-center justify-center text-gray-500 text-xs text-center">
+                  Sem logo
+                </div>
+                <div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    @change="handleLogoUpload"
+                    class="hidden"
+                    id="logo-upload"
+                  />
+                  <label
+                    for="logo-upload"
+                    class="bg-gray-800 hover:bg-gray-700 text-white text-sm px-4 py-2 rounded-lg cursor-pointer transition"
+                  >
+                    Escolher imagem
+                  </label>
+                  <p class="text-xs text-gray-500 mt-1">PNG, JPG ou SVG. Max 2MB.</p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- Configurações do cupom -->
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
           <h3 class="text-lg font-semibold mb-1">Cupom de Venda</h3>
           <p class="text-sm text-gray-400 mb-4">Mensagem exibida no rodape do cupom impresso</p>
@@ -125,11 +163,11 @@ onMounted(loadSettings)
             />
           </div>
 
-          <!-- Preview do cupom -->
           <div class="mt-4">
             <p class="text-xs text-gray-400 mb-2">Preview do cupom:</p>
             <div class="bg-white text-black rounded-lg p-4 font-mono text-xs max-w-xs">
               <div class="text-center mb-2">
+                <img v-if="form.storeLogo" :src="form.storeLogo" alt="Logo" class="w-12 h-12 object-contain mx-auto mb-1" />
                 <p class="font-bold text-sm">{{ form.storeName || 'Nome da Loja' }}</p>
                 <p class="text-gray-600">{{ form.storeAddress || 'Endereco da loja' }}</p>
                 <p class="text-gray-600">{{ form.storePhone || 'Telefone' }}</p>

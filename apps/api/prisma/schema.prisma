@@ -137,7 +137,7 @@ model TenantSettings {
   storeName      String?
   storeAddress   String?
   storePhone     String?
-  storeLogo      String?
+  storeLogo      String?  @db.LongText
   receiptFooter  String?  @default("Obrigado pela preferencia!")
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
