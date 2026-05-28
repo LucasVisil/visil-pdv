@@ -24,6 +24,7 @@ model Tenant {
   expenses  Expense[]
   settings  TenantSettings?
   debts     Debt[]
+  onboarding  Onboarding?
 
   @@map("tenants")
 }
@@ -178,6 +179,25 @@ model DebtParcel {
   debt      Debt          @relation(fields: [debtId], references: [id])
 
   @@map("debt_parcels")
+}
+
+model Onboarding {
+  id          String   @id @default(uuid())
+  tenantId    String   @unique
+  day1        Boolean  @default(false)
+  day2        Boolean  @default(false)
+  day3        Boolean  @default(false)
+  day4        Boolean  @default(false)
+  day5        Boolean  @default(false)
+  day6        Boolean  @default(false)
+  day7        Boolean  @default(false)
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@map("onboardings")
 }
 
 enum TenantStatus {

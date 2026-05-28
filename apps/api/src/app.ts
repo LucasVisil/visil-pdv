@@ -11,6 +11,7 @@ import { expenseRoutes } from './routes/expenses.js'
 import { dashboardRoutes } from './routes/dashboard.js'
 import { settingsRoutes } from './routes/settings.js'
 import { adminRoutes } from './routes/admin.js'
+import { googleRoutes } from './routes/google.js'
 
 export function buildApp() {
   const app = Fastify({
@@ -45,6 +46,7 @@ export function buildApp() {
   app.register(dashboardRoutes)
   app.register(settingsRoutes)
   app.register(adminRoutes)
+  app.register(googleRoutes)
 
   return app
 }
