@@ -3,7 +3,6 @@ import { prisma } from '../prisma.js'
 import { authenticate } from '../middlewares/auth.js'
 
 export async function saleRoutes(app: FastifyInstance) {
-  // Listar vendas
   app.get('/sales', { preHandler: authenticate }, async (request, reply) => {
     const { tenantId } = request.user as { tenantId: string }
 
@@ -21,7 +20,6 @@ export async function saleRoutes(app: FastifyInstance) {
     return reply.send({ data: sales })
   })
 
-  // Criar venda
   app.post('/sales', { preHandler: authenticate }, async (request, reply) => {
     const { tenantId, userId } = request.user as { tenantId: string; userId: string }
 
@@ -36,19 +34,18 @@ export async function saleRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: 'Adicione pelo menos um produto' })
     }
 
-    // Verifica estoque de todos os itens
     for (const item of items) {
       const product = await prisma.product.findFirst({
         where: { id: item.productId, tenantId, isActive: true },
       })
 
       if (!product) {
-        return reply.status(404).send({ error: `Produto não encontrado` })
+        return reply.status(404).send({ error: 'Produto nao encontrado' })
       }
 
       if (product.stock < item.quantity) {
         return reply.status(400).send({
-          error: `Estoque insuficiente para ${product.name}. Disponível: ${product.stock}`,
+          error: `Estoque insuficiente para ${product.name}. Disponivel: ${product.stock}`,
         })
       }
     }
@@ -56,7 +53,6 @@ export async function saleRoutes(app: FastifyInstance) {
     const total = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
     const finalTotal = total - (discount ?? 0)
 
-    // Cria venda + itens + baixa estoque em transação ACID
     const sale = await prisma.$transaction(async (tx) => {
       const newSale = await tx.sale.create({
         data: {
@@ -82,11 +78,31 @@ export async function saleRoutes(app: FastifyInstance) {
         },
       })
 
-      // Baixa estoque
       for (const item of items) {
         await tx.product.update({
           where: { id: item.productId },
           data: { stock: { decrement: item.quantity } },
+        })
+      }
+
+      // Cria divida automaticamente se pagamento for FIADO
+      if (payment === 'FIADO' && customerId) {
+        const dueDate = new Date()
+        dueDate.setDate(dueDate.getDate() + 30)
+
+        await tx.debt.create({
+          data: {
+            tenantId,
+            customerId,
+            saleId: newSale.id,
+            totalAmount: finalTotal,
+            parcelas: {
+              create: [{
+                amount: finalTotal,
+                dueDate,
+              }],
+            },
+          },
         })
       }
 

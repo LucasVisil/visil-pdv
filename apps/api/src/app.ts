@@ -6,6 +6,7 @@ import { authRoutes } from './routes/auth.js'
 import { productRoutes } from './routes/products.js'
 import { customerRoutes } from './routes/customers.js'
 import { saleRoutes } from './routes/sales.js'
+import { fiadoRoutes } from './routes/fiado.js'
 
 export function buildApp() {
   const app = Fastify({ logger: true })
@@ -32,6 +33,7 @@ export function buildApp() {
   app.register(productRoutes)
   app.register(customerRoutes)
   app.register(saleRoutes)
+  app.register(fiadoRoutes)
 
   return app
 }
