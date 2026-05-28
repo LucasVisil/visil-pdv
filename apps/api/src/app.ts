@@ -1,0 +1,31 @@
+import Fastify from 'fastify'
+import cors from '@fastify/cors'
+import jwt from '@fastify/jwt'
+import { prisma } from './prisma.js'
+import { authRoutes } from './routes/auth.js'
+
+export function buildApp() {
+  const app = Fastify({ logger: true })
+
+app.register(cors, {
+  origin: ['http://localhost:5173', 'http://localhost:5174'],
+  credentials: true,
+})
+
+  app.register(jwt, {
+    secret: process.env.JWT_SECRET ?? 'visil-pdv-secret',
+  })
+
+  app.get('/health', async () => {
+    return { status: 'ok', app: 'PDV Visil API', version: '1.0.0' }
+  })
+
+  app.get('/health/db', async () => {
+    await prisma.$queryRaw`SELECT 1`
+    return { status: 'ok', database: 'conectado' }
+  })
+
+  app.register(authRoutes)
+
+  return app
+}

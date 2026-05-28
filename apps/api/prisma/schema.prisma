@@ -1,0 +1,155 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  plan      Plan     @default(ESSENCIAL)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users     User[]
+  products  Product[]
+  customers Customer[]
+  sales     Sale[]
+  expenses  Expense[]
+
+  @@map("tenants")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  tenantId  String
+  name      String
+  email     String   @unique
+  password  String?
+  googleId  String?  @unique
+  role      Role     @default(OPERATOR)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  sales     Sale[]
+
+  @@map("users")
+}
+
+model Product {
+  id           String   @id @default(uuid())
+  tenantId     String
+  name         String
+  ean          String?
+  costPrice    Decimal  @db.Decimal(10, 2)
+  salePrice    Decimal  @db.Decimal(10, 2)
+  stock        Int      @default(0)
+  minStock     Int      @default(5)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant       Tenant     @relation(fields: [tenantId], references: [id])
+  saleItems    SaleItem[]
+
+  @@map("products")
+}
+
+model Customer {
+  id        String    @id @default(uuid())
+  tenantId  String
+  name      String
+  phone     String?
+  email     String?
+  birthDate DateTime?
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  sales     Sale[]
+
+  @@map("customers")
+}
+
+model Sale {
+  id          String      @id @default(uuid())
+  tenantId    String
+  userId      String
+  customerId  String?
+  total       Decimal     @db.Decimal(10, 2)
+  discount    Decimal     @default(0) @db.Decimal(10, 2)
+  payment     Payment
+  status      SaleStatus  @default(COMPLETED)
+  createdAt   DateTime    @default(now())
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id])
+  user        User        @relation(fields: [userId], references: [id])
+  customer    Customer?   @relation(fields: [customerId], references: [id])
+  items       SaleItem[]
+
+  @@map("sales")
+}
+
+model SaleItem {
+  id         String   @id @default(uuid())
+  saleId     String
+  productId  String
+  quantity   Int
+  unitPrice  Decimal  @db.Decimal(10, 2)
+  total      Decimal  @db.Decimal(10, 2)
+
+  sale       Sale     @relation(fields: [saleId], references: [id])
+  product    Product  @relation(fields: [productId], references: [id])
+
+  @@map("sale_items")
+}
+
+model Expense {
+  id          String    @id @default(uuid())
+  tenantId    String
+  description String
+  amount      Decimal   @db.Decimal(10, 2)
+  dueDate     DateTime
+  paidAt      DateTime?
+  isPaid      Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@map("expenses")
+}
+
+enum Plan {
+  ESSENCIAL
+  COMERCIO_LOCAL
+  PARCEIRO_VISIL
+}
+
+enum Role {
+  SUPERADMIN
+  OWNER
+  ADMIN
+  OPERATOR
+}
+
+enum Payment {
+  DINHEIRO
+  PIX
+  CREDITO
+  DEBITO
+  FIADO
+}
+
+enum SaleStatus {
+  COMPLETED
+  CANCELLED
+  FIADO
+}
