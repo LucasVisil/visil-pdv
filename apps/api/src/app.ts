@@ -10,6 +10,7 @@ import { fiadoRoutes } from './routes/fiado.js'
 import { expenseRoutes } from './routes/expenses.js'
 import { dashboardRoutes } from './routes/dashboard.js'
 import { settingsRoutes } from './routes/settings.js'
+import { adminRoutes } from './routes/admin.js'
 
 export function buildApp() {
   const app = Fastify({
@@ -43,6 +44,7 @@ export function buildApp() {
   app.register(expenseRoutes)
   app.register(dashboardRoutes)
   app.register(settingsRoutes)
+  app.register(adminRoutes)
 
   return app
 }

@@ -3,7 +3,6 @@ import bcrypt from 'bcryptjs'
 import { prisma } from '../prisma.js'
 
 export async function authRoutes(app: FastifyInstance) {
-  // Registro
   app.post('/auth/register', async (request, reply) => {
     const { name, email, password, tenantName } = request.body as {
       name: string
@@ -14,7 +13,7 @@ export async function authRoutes(app: FastifyInstance) {
 
     const existingUser = await prisma.user.findUnique({ where: { email } })
     if (existingUser) {
-      return reply.status(400).send({ error: 'E-mail já cadastrado' })
+      return reply.status(400).send({ error: 'E-mail ja cadastrado' })
     }
 
     const slug = tenantName
@@ -26,7 +25,7 @@ export async function authRoutes(app: FastifyInstance) {
 
     const existingTenant = await prisma.tenant.findUnique({ where: { slug } })
     if (existingTenant) {
-      return reply.status(400).send({ error: 'Nome de comércio já existe' })
+      return reply.status(400).send({ error: 'Nome de comercio ja existe' })
     }
 
     const hashedPassword = await bcrypt.hash(password, 10)
@@ -35,6 +34,7 @@ export async function authRoutes(app: FastifyInstance) {
       data: {
         name: tenantName,
         slug,
+        status: 'PENDING',
         users: {
           create: {
             name,
@@ -57,11 +57,10 @@ export async function authRoutes(app: FastifyInstance) {
     return reply.status(201).send({
       token,
       user: { id: user.id, name: user.name, email: user.email, role: user.role },
-      tenant: { id: tenant.id, name: tenant.name, slug: tenant.slug, plan: tenant.plan },
+      tenant: { id: tenant.id, name: tenant.name, slug: tenant.slug, plan: tenant.plan, status: tenant.status },
     })
   })
 
-  // Login
   app.post('/auth/login', async (request, reply) => {
     const { email, password } = request.body as {
       email: string
@@ -74,20 +73,24 @@ export async function authRoutes(app: FastifyInstance) {
     })
 
     if (!user || !user.password) {
-      return reply.status(401).send({ error: 'Credenciais inválidas' })
+      return reply.status(401).send({ error: 'Credenciais invalidas' })
     }
 
     if (!user.isActive) {
-      return reply.status(403).send({ error: 'Usuário inativo' })
+      return reply.status(403).send({ error: 'Usuario inativo' })
     }
 
-    if (!user.tenant.isActive) {
+    if (user.tenant.status === 'PENDING') {
+      return reply.status(403).send({ error: 'Cadastro aguardando aprovacao. Entre em contato com o suporte.' })
+    }
+
+    if (!user.tenant.isActive || user.tenant.status === 'BLOCKED') {
       return reply.status(403).send({ error: 'Loja suspensa. Entre em contato com o suporte.' })
     }
 
     const validPassword = await bcrypt.compare(password, user.password)
     if (!validPassword) {
-      return reply.status(401).send({ error: 'Credenciais inválidas' })
+      return reply.status(401).send({ error: 'Credenciais invalidas' })
     }
 
     const token = app.jwt.sign({

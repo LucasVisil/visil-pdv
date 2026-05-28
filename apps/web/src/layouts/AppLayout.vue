@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
-import AppLayout from '../layouts/AppLayout.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -43,7 +42,7 @@ const navItems = [
     </header>
 
     <div class="flex">
-      <aside class="w-56 min-h-[calc(100vh-65px)] bg-gray-900 border-r border-gray-800 p-4">
+      <aside class="w-56 min-h-[calc(100vh-65px)] bg-gray-900 border-r border-gray-800 p-4 flex flex-col justify-between">
         <nav class="space-y-1">
           <router-link
             v-for="item in navItems"
@@ -56,6 +55,18 @@ const navItems = [
             <span>{{ item.name }}</span>
           </router-link>
         </nav>
+
+        <!-- Menu Admin - só aparece para consultoriadolucas@gmail.com -->
+        <div v-if="auth.isAdmin" class="mt-4 pt-4 border-t border-gray-800">
+          <router-link
+            to="/admin"
+            class="flex items-center gap-3 px-3 py-2 rounded-lg text-purple-400 hover:text-white hover:bg-purple-900/30 transition text-sm"
+            active-class="bg-purple-900/30 text-white"
+          >
+            <span>🛡️</span>
+            <span>Administracao</span>
+          </router-link>
+        </div>
       </aside>
 
       <main class="flex-1 p-6">

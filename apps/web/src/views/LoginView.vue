@@ -28,8 +28,12 @@ async function handleLogin() {
 <template>
   <div class="min-h-screen bg-gray-950 flex items-center justify-center px-4">
     <div class="bg-gray-900 rounded-2xl p-8 w-full max-w-md shadow-xl">
-      <h1 class="text-2xl font-bold text-white mb-1">PDV Visil</h1>
-      <p class="text-gray-400 mb-6">Acesse sua conta</p>
+
+      <div class="text-center mb-6">
+        <img src="/logo.png" alt="PDV Visil" class="w-16 h-16 rounded-xl mx-auto mb-3" />
+        <h1 class="text-2xl font-bold text-white">PDV Visil</h1>
+        <p class="text-gray-400 text-sm mt-1">Acesse sua conta</p>
+      </div>
 
       <div v-if="error" class="bg-red-500/10 border border-red-500 text-red-400 rounded-lg px-4 py-3 mb-4 text-sm">
         {{ error }}
@@ -63,6 +67,13 @@ async function handleLogin() {
           {{ loading ? 'Entrando...' : 'Entrar' }}
         </button>
       </div>
+
+      <p class="text-center text-gray-500 text-sm mt-4">
+        Nao tem conta?
+        <button @click="router.push('/register')" class="text-blue-400 hover:text-blue-300">
+          Solicitar cadastro
+        </button>
+      </p>
     </div>
   </div>
 </template>
