@@ -19,10 +19,15 @@ const router = createRouter({
       component: () => import('../views/DashboardView.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/products',
+      name: 'products',
+      component: () => import('../views/ProductsView.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
 })
 
-// Guard de autenticação
 router.beforeEach((to) => {
   const token = localStorage.getItem('pdv_token')
   if (to.meta.requiresAuth && !token) {

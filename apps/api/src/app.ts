@@ -3,14 +3,15 @@ import cors from '@fastify/cors'
 import jwt from '@fastify/jwt'
 import { prisma } from './prisma.js'
 import { authRoutes } from './routes/auth.js'
+import { productRoutes } from './routes/products.js'
 
 export function buildApp() {
   const app = Fastify({ logger: true })
 
-app.register(cors, {
-  origin: ['http://localhost:5173', 'http://localhost:5174'],
-  credentials: true,
-})
+  app.register(cors, {
+    origin: ['http://localhost:5173', 'http://localhost:5174'],
+    credentials: true,
+  })
 
   app.register(jwt, {
     secret: process.env.JWT_SECRET ?? 'visil-pdv-secret',
@@ -26,6 +27,7 @@ app.register(cors, {
   })
 
   app.register(authRoutes)
+  app.register(productRoutes)
 
   return app
 }
