@@ -55,6 +55,12 @@ const router = createRouter({
       component: () => import('../views/FinanceiroView.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/relatorios',
+      name: 'relatorios',
+      component: () => import('../views/RelatoriosView.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
 })
 
