@@ -16,9 +16,10 @@ const navItems = [
   { name: 'PDV', icon: '🛒', route: '/pdv' },
   { name: 'Produtos', icon: '📦', route: '/products' },
   { name: 'Clientes', icon: '👥', route: '/customers' },
+  { name: 'Vendas', icon: '🧾', route: '/sales' },
   { name: 'Fiado', icon: '📋', route: '/fiado' },
   { name: 'Financeiro', icon: '💰', route: '/financeiro' },
-  { name: 'Relatórios', icon: '📊', route: '/relatorios' },
+  { name: 'Relatorios', icon: '📊', route: '/relatorios' },
 ]
 </script>
 
