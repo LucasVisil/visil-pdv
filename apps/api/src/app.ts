@@ -4,6 +4,8 @@ import jwt from '@fastify/jwt'
 import { prisma } from './prisma.js'
 import { authRoutes } from './routes/auth.js'
 import { productRoutes } from './routes/products.js'
+import { customerRoutes } from './routes/customers.js'
+import { saleRoutes } from './routes/sales.js'
 
 export function buildApp() {
   const app = Fastify({ logger: true })
@@ -28,6 +30,8 @@ export function buildApp() {
 
   app.register(authRoutes)
   app.register(productRoutes)
+  app.register(customerRoutes)
+  app.register(saleRoutes)
 
   return app
 }

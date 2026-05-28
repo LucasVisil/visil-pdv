@@ -21,6 +21,7 @@ model Tenant {
   customers Customer[]
   sales     Sale[]
   expenses  Expense[]
+  settings  TenantSettings?
 
   @@map("tenants")
 }
@@ -125,6 +126,22 @@ model Expense {
   tenant      Tenant    @relation(fields: [tenantId], references: [id])
 
   @@map("expenses")
+}
+
+model TenantSettings {
+  id             String   @id @default(uuid())
+  tenantId       String   @unique
+  storeName      String?
+  storeAddress   String?
+  storePhone     String?
+  storeLogo      String?
+  receiptFooter  String?  @default("Obrigado pela preferencia!")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant         Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@map("tenant_settings")
 }
 
 enum Plan {
