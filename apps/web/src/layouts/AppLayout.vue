@@ -20,6 +20,7 @@ const navItems = [
   { name: 'Financeiro', icon: '💰', route: '/financeiro' },
   { name: 'Relatorios', icon: '📊', route: '/relatorios' },
   { name: 'Configuracoes', icon: '⚙️', route: '/settings' },
+  { name: 'Onboarding', icon: '🎯', route: '/onboarding' },
 ]
 </script>
 

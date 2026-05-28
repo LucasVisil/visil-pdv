@@ -12,6 +12,7 @@ import { dashboardRoutes } from './routes/dashboard.js'
 import { settingsRoutes } from './routes/settings.js'
 import { adminRoutes } from './routes/admin.js'
 import { googleRoutes } from './routes/google.js'
+import { onboardingRoutes } from './routes/onboarding.js'
 
 export function buildApp() {
   const app = Fastify({
@@ -47,6 +48,7 @@ export function buildApp() {
   app.register(settingsRoutes)
   app.register(adminRoutes)
   app.register(googleRoutes)
+  app.register(onboardingRoutes)
 
   return app
 }
