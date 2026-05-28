@@ -49,6 +49,12 @@ const router = createRouter({
       component: () => import('../views/FiadoView.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/financeiro',
+      name: 'financeiro',
+      component: () => import('../views/FinanceiroView.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
 })
 

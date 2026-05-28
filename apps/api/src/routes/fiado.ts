@@ -3,7 +3,6 @@ import { prisma } from '../prisma.js'
 import { authenticate } from '../middlewares/auth.js'
 
 export async function fiadoRoutes(app: FastifyInstance) {
-  // Listar dívidas
   app.get('/fiado', { preHandler: authenticate }, async (request, reply) => {
     const { tenantId } = request.user as { tenantId: string }
 
@@ -19,7 +18,6 @@ export async function fiadoRoutes(app: FastifyInstance) {
     return reply.send({ data: debts })
   })
 
-  // Buscar dívida por cliente
   app.get('/fiado/customer/:customerId', { preHandler: authenticate }, async (request, reply) => {
     const { tenantId } = request.user as { tenantId: string }
     const { customerId } = request.params as { customerId: string }
@@ -33,7 +31,6 @@ export async function fiadoRoutes(app: FastifyInstance) {
     return reply.send({ data: debts })
   })
 
-  // Criar dívida manualmente
   app.post('/fiado', { preHandler: authenticate }, async (request, reply) => {
     const { tenantId } = request.user as { tenantId: string }
     const { customerId, totalAmount, parcelas } = request.body as {
@@ -47,7 +44,7 @@ export async function fiadoRoutes(app: FastifyInstance) {
     })
 
     if (!customer) {
-      return reply.status(404).send({ error: 'Cliente não encontrado' })
+      return reply.status(404).send({ error: 'Cliente nao encontrado' })
     }
 
     const debt = await prisma.debt.create({
@@ -68,7 +65,6 @@ export async function fiadoRoutes(app: FastifyInstance) {
     return reply.status(201).send({ data: debt })
   })
 
-  // Pagar parcela
   app.patch('/fiado/parcel/:parcelId/pay', { preHandler: authenticate }, async (request, reply) => {
     const { tenantId } = request.user as { tenantId: string }
     const { parcelId } = request.params as { parcelId: string }
@@ -79,11 +75,11 @@ export async function fiadoRoutes(app: FastifyInstance) {
     })
 
     if (!parcel) {
-      return reply.status(404).send({ error: 'Parcela não encontrada' })
+      return reply.status(404).send({ error: 'Parcela nao encontrada' })
     }
 
     if (parcel.status === 'PAID') {
-      return reply.status(400).send({ error: 'Parcela já paga' })
+      return reply.status(400).send({ error: 'Parcela ja paga' })
     }
 
     await prisma.debtParcel.update({
@@ -91,7 +87,6 @@ export async function fiadoRoutes(app: FastifyInstance) {
       data: { status: 'PAID', paidAt: new Date() },
     })
 
-    // Atualiza status da dívida
     const allParcels = parcel.debt.parcelas
     const paidCount = allParcels.filter((p) => p.status === 'PAID' || p.id === parcelId).length
     const newDebtStatus = paidCount === allParcels.length ? 'PAID' : 'PARTIAL'
@@ -101,10 +96,16 @@ export async function fiadoRoutes(app: FastifyInstance) {
       data: { status: newDebtStatus },
     })
 
+    if (newDebtStatus === 'PAID' && parcel.debt.saleId) {
+      await prisma.sale.update({
+        where: { id: parcel.debt.saleId },
+        data: { status: 'COMPLETED' },
+      })
+    }
+
     return reply.send({ message: 'Parcela paga com sucesso' })
   })
 
-  // Atualizar parcelas vencidas
   app.post('/fiado/update-overdue', { preHandler: authenticate }, async (request, reply) => {
     const { tenantId } = request.user as { tenantId: string }
 
