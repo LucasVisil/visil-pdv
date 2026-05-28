@@ -12,6 +12,8 @@ interface Tenant {
   plan: string
   isActive: boolean
   status: string
+  inadimplenciaFase: number
+  inadimplenciaAt: string | null
   createdAt: string
   users: { id: string; name: string; email: string; role: string }[]
   _count: { products: number; customers: number; sales: number }
@@ -24,6 +26,7 @@ interface Summary {
   inactiveTenants: number
   totalSales: number
   totalUsers: number
+  inadimplentes: number
   tenantsByPlan: { plan: string; _count: number }[]
 }
 
@@ -32,12 +35,6 @@ const summary = ref<Summary | null>(null)
 const loading = ref(false)
 const error = ref('')
 const filter = ref<'ALL' | 'PENDING' | 'ACTIVE' | 'BLOCKED'>('ALL')
-
-const planLabel: Record<string, string> = {
-  ESSENCIAL: 'Essencial',
-  COMERCIO_LOCAL: 'Comercio Local',
-  PARCEIRO_VISIL: 'Parceiro Visil',
-}
 
 const statusLabel: Record<string, string> = {
   PENDING: 'Pendente',
@@ -49,6 +46,20 @@ const statusColor: Record<string, string> = {
   PENDING: 'bg-yellow-500/20 text-yellow-400',
   ACTIVE: 'bg-green-500/20 text-green-400',
   BLOCKED: 'bg-red-500/20 text-red-400',
+}
+
+const inadimplenciaLabel: Record<number, string> = {
+  0: 'Regular',
+  1: 'Fase 1 - Notificado',
+  2: 'Fase 2 - Plano Reduzido',
+  3: 'Fase 3 - Bloqueado',
+}
+
+const inadimplenciaColor: Record<number, string> = {
+  0: 'text-green-400',
+  1: 'text-yellow-400',
+  2: 'text-orange-400',
+  3: 'text-red-400',
 }
 
 const filteredTenants = computed(() => {
@@ -109,6 +120,25 @@ async function changePlan(id: string, plan: string) {
   }
 }
 
+async function avancarInadimplencia(id: string) {
+  if (!confirm('Confirma avançar a fase de inadimplência?')) return
+  try {
+    await api.patch(`/admin/tenants/${id}/inadimplencia`, {})
+    await loadData()
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : 'Erro ao avancar inadimplencia'
+  }
+}
+
+async function regularizar(id: string) {
+  try {
+    await api.patch(`/admin/tenants/${id}/regularizar`, {})
+    await loadData()
+  } catch (e: unknown) {
+    error.value = e instanceof Error ? e.message : 'Erro ao regularizar'
+  }
+}
+
 function formatDate(date: string) {
   return new Date(date).toLocaleDateString('pt-BR')
 }
@@ -142,9 +172,9 @@ onMounted(loadData)
 
       <div v-else>
         <!-- Cards de resumo -->
-        <div v-if="summary" class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+        <div v-if="summary" class="grid grid-cols-2 md:grid-cols-6 gap-4 mb-6">
           <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
-            <p class="text-xs text-gray-400 mb-1">Total de Lojas</p>
+            <p class="text-xs text-gray-400 mb-1">Total</p>
             <p class="text-2xl font-bold text-white">{{ summary.totalTenants }}</p>
           </div>
           <div class="bg-gray-900 border border-yellow-800 rounded-xl p-4 cursor-pointer" @click="filter = 'PENDING'">
@@ -159,8 +189,12 @@ onMounted(loadData)
             <p class="text-xs text-gray-400 mb-1">Bloqueadas</p>
             <p class="text-2xl font-bold text-red-400">{{ summary.inactiveTenants }}</p>
           </div>
+          <div class="bg-gray-900 border border-orange-800 rounded-xl p-4">
+            <p class="text-xs text-gray-400 mb-1">Inadimplentes</p>
+            <p class="text-2xl font-bold text-orange-400">{{ summary.inadimplentes }}</p>
+          </div>
           <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
-            <p class="text-xs text-gray-400 mb-1">Total de Vendas</p>
+            <p class="text-xs text-gray-400 mb-1">Vendas</p>
             <p class="text-2xl font-bold text-blue-400">{{ summary.totalSales }}</p>
           </div>
         </div>
@@ -178,29 +212,24 @@ onMounted(loadData)
           </button>
         </div>
 
-        <!-- Tabela de tenants -->
-        <div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden">
-          <div class="px-4 py-3 border-b border-gray-800 flex items-center justify-between">
-            <h3 class="font-semibold">Lojas Cadastradas</h3>
-            <span class="text-xs text-gray-400">{{ filteredTenants.length }} lojas</span>
-          </div>
+        <!-- Tabela -->
+        <div class="bg-gray-900 rounded-xl border border-gray-800 overflow-x-auto">
           <table class="w-full">
             <thead>
               <tr class="border-b border-gray-800 text-gray-400 text-sm">
                 <th class="text-left px-4 py-3">Loja</th>
                 <th class="text-left px-4 py-3">Dono</th>
                 <th class="text-left px-4 py-3">Plano</th>
-                <th class="text-center px-4 py-3">Produtos</th>
-                <th class="text-center px-4 py-3">Clientes</th>
                 <th class="text-center px-4 py-3">Vendas</th>
                 <th class="text-left px-4 py-3">Cadastro</th>
                 <th class="text-center px-4 py-3">Status</th>
+                <th class="text-left px-4 py-3">Inadimplencia</th>
                 <th class="text-right px-4 py-3">Acoes</th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="filteredTenants.length === 0">
-                <td colspan="9" class="text-center text-gray-500 py-8">Nenhuma loja encontrada</td>
+                <td colspan="8" class="text-center text-gray-500 py-8">Nenhuma loja encontrada</td>
               </tr>
               <tr
                 v-for="tenant in filteredTenants"
@@ -225,8 +254,6 @@ onMounted(loadData)
                     <option value="PARCEIRO_VISIL">Parceiro Visil</option>
                   </select>
                 </td>
-                <td class="px-4 py-3 text-center text-sm">{{ tenant._count.products }}</td>
-                <td class="px-4 py-3 text-center text-sm">{{ tenant._count.customers }}</td>
                 <td class="px-4 py-3 text-center text-sm">{{ tenant._count.sales }}</td>
                 <td class="px-4 py-3 text-sm text-gray-400">{{ formatDate(tenant.createdAt) }}</td>
                 <td class="px-4 py-3 text-center">
@@ -234,20 +261,41 @@ onMounted(loadData)
                     {{ statusLabel[tenant.status] }}
                   </span>
                 </td>
-                <td class="px-4 py-3 text-right space-x-2">
-                  <template v-if="tenant.status === 'PENDING'">
-                    <button @click="approveTenant(tenant.id)" class="text-green-400 hover:text-green-300 text-sm">Aprovar</button>
-                    <button @click="rejectTenant(tenant.id)" class="text-red-400 hover:text-red-300 text-sm">Rejeitar</button>
-                  </template>
-                  <template v-else>
-                    <button
-                      @click="toggleTenant(tenant.id)"
-                      :class="tenant.isActive ? 'text-red-400 hover:text-red-300' : 'text-green-400 hover:text-green-300'"
-                      class="text-sm transition"
-                    >
-                      {{ tenant.isActive ? 'Bloquear' : 'Ativar' }}
-                    </button>
-                  </template>
+                <td class="px-4 py-3">
+                  <span :class="inadimplenciaColor[tenant.inadimplenciaFase ?? 0]" class="text-xs font-medium">
+                    {{ inadimplenciaLabel[tenant.inadimplenciaFase ?? 0] }}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <div class="flex items-center justify-end gap-2 flex-wrap">
+                    <template v-if="tenant.status === 'PENDING'">
+                      <button @click="approveTenant(tenant.id)" class="text-green-400 hover:text-green-300 text-xs">Aprovar</button>
+                      <button @click="rejectTenant(tenant.id)" class="text-red-400 hover:text-red-300 text-xs">Rejeitar</button>
+                    </template>
+                    <template v-else>
+                      <button
+                        v-if="(tenant.inadimplenciaFase ?? 0) < 3"
+                        @click="avancarInadimplencia(tenant.id)"
+                        class="text-orange-400 hover:text-orange-300 text-xs"
+                      >
+                        Inadimplencia
+                      </button>
+                      <button
+                        v-if="(tenant.inadimplenciaFase ?? 0) > 0"
+                        @click="regularizar(tenant.id)"
+                        class="text-green-400 hover:text-green-300 text-xs"
+                      >
+                        Regularizar
+                      </button>
+                      <button
+                        @click="toggleTenant(tenant.id)"
+                        :class="tenant.isActive ? 'text-red-400 hover:text-red-300' : 'text-green-400 hover:text-green-300'"
+                        class="text-xs transition"
+                      >
+                        {{ tenant.isActive ? 'Bloquear' : 'Ativar' }}
+                      </button>
+                    </template>
+                  </div>
                 </td>
               </tr>
             </tbody>
