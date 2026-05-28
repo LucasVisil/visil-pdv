@@ -3,7 +3,6 @@ import { prisma } from '../prisma.js'
 import { authenticate } from '../middlewares/auth.js'
 
 export async function settingsRoutes(app: FastifyInstance) {
-  // Buscar configurações
   app.get('/settings', { preHandler: authenticate }, async (request, reply) => {
     const { tenantId } = request.user as { tenantId: string }
 
@@ -25,20 +24,20 @@ export async function settingsRoutes(app: FastifyInstance) {
     return reply.send({ data: settings })
   })
 
-  // Atualizar configurações
   app.put('/settings', { preHandler: authenticate }, async (request, reply) => {
     const { tenantId } = request.user as { tenantId: string }
-    const { storeName, storeAddress, storePhone, receiptFooter } = request.body as {
+    const { storeName, storeAddress, storePhone, receiptFooter, storeLogo } = request.body as {
       storeName?: string
       storeAddress?: string
       storePhone?: string
       receiptFooter?: string
+      storeLogo?: string
     }
 
     const settings = await prisma.tenantSettings.upsert({
       where: { tenantId },
-      update: { storeName, storeAddress, storePhone, receiptFooter },
-      create: { tenantId, storeName, storeAddress, storePhone, receiptFooter },
+      update: { storeName, storeAddress, storePhone, receiptFooter, storeLogo },
+      create: { tenantId, storeName, storeAddress, storePhone, receiptFooter, storeLogo },
     })
 
     return reply.send({ data: settings })

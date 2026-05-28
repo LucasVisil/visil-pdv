@@ -12,7 +12,10 @@ import { dashboardRoutes } from './routes/dashboard.js'
 import { settingsRoutes } from './routes/settings.js'
 
 export function buildApp() {
-  const app = Fastify({ logger: true })
+  const app = Fastify({
+    logger: true,
+    bodyLimit: 10485760,
+  })
 
   app.register(cors, {
     origin: ['http://localhost:5173', 'http://localhost:5174'],

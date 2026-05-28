@@ -2,6 +2,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { api } from '../services/api'
 import AppLayout from '../layouts/AppLayout.vue'
+import ReceiptPrint from '../components/ReceiptPrint.vue'
 
 interface SaleItem {
   id: string
@@ -27,6 +28,7 @@ const sales = ref<Sale[]>([])
 const loading = ref(false)
 const error = ref('')
 const selectedSale = ref<Sale | null>(null)
+const showReceipt = ref<Sale | null>(null)
 
 const paymentLabel: Record<string, string> = {
   DINHEIRO: 'Dinheiro',
@@ -153,7 +155,7 @@ onMounted(loadSales)
             </div>
           </div>
 
-          <div class="border-t border-gray-700 pt-3">
+          <div class="border-t border-gray-700 pt-3 mb-4">
             <div v-if="Number(selectedSale.discount) > 0" class="flex justify-between text-sm text-red-400 mb-1">
               <span>Desconto</span>
               <span>- {{ formatCurrency(Number(selectedSale.discount)) }}</span>
@@ -165,13 +167,32 @@ onMounted(loadSales)
           </div>
 
           <button
+            @click="showReceipt = selectedSale; selectedSale = null"
+            class="w-full mb-2 bg-green-600 hover:bg-green-700 text-white font-semibold py-2 rounded-lg transition text-sm"
+          >
+            Imprimir Cupom
+          </button>
+
+          <button
             @click="selectedSale = null"
-            class="w-full mt-4 bg-gray-800 hover:bg-gray-700 text-white py-2 rounded-lg transition text-sm"
+            class="w-full bg-gray-800 hover:bg-gray-700 text-white py-2 rounded-lg transition text-sm"
           >
             Fechar
           </button>
         </div>
       </div>
+
+      <!-- Modal cupom -->
+      <div v-if="showReceipt" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 px-4">
+        <div class="bg-gray-900 rounded-2xl p-6 w-full max-w-sm border border-gray-800 max-h-[90vh] overflow-y-auto">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold">Cupom de Venda</h3>
+            <button @click="showReceipt = null" class="text-gray-400 hover:text-white">✕</button>
+          </div>
+          <ReceiptPrint :sale="showReceipt" />
+        </div>
+      </div>
+
     </div>
   </AppLayout>
 </template>
