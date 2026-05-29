@@ -24,7 +24,8 @@ if (routeError && errorMessages[routeError]) {
 }
 
 function loginWithGoogle() {
-  window.location.href = 'http://localhost:3002/auth/google'
+  const apiUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:3002'
+  window.location.href = `${apiUrl}/auth/google`
 }
 
 async function handleLogin() {
