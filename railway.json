@@ -5,6 +5,7 @@
     "buildCommand": "npm install && npm run build --workspace=@visil-pdv/api"
   },
   "deploy": {
+    "preDeployCommand": "sleep 5 && npm run migrate --workspace=@visil-pdv/api",
     "startCommand": "npm run start --workspace=@visil-pdv/api",
     "restartPolicyType": "ON_FAILURE",
     "restartPolicyMaxRetries": 3
