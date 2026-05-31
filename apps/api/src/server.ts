@@ -1,12 +1,8 @@
-import dns from 'node:dns'
 import { buildApp } from './app.js'
-
-// Forca resolucao IPv6 primeiro - necessario para Railway Private Networking
-dns.setDefaultResultOrder('ipv6first')
 
 const app = buildApp()
 const port = Number(process.env.PORT) || 3002
-const host = '::'
+const host = '0.0.0.0'
 
 app.listen({ port, host }, (err) => {
   if (err) {
