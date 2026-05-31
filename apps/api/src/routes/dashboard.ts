@@ -14,7 +14,7 @@ export async function dashboardRoutes(app: FastifyInstance) {
     const [
       salesToday,
       salesMonth,
-      productsLowStock,
+      allProducts,
       overdueDebts,
       pendingExpenses,
       totalCustomers,
@@ -28,7 +28,7 @@ export async function dashboardRoutes(app: FastifyInstance) {
         },
       }),
 
-      // Vendas do mês
+      // Vendas do mes
       prisma.sale.findMany({
         where: {
           tenantId,
@@ -37,13 +37,10 @@ export async function dashboardRoutes(app: FastifyInstance) {
         },
       }),
 
-      // Produtos com estoque baixo
+      // Todos os produtos ativos (filtro de estoque baixo feito em JS)
+      // Nao e possivel comparar duas colunas diretamente no Prisma where
       prisma.product.findMany({
-        where: {
-          tenantId,
-          isActive: true,
-          stock: { lte: prisma.product.fields.minStock },
-        },
+        where: { tenantId, isActive: true },
         select: { id: true, name: true, stock: true, minStock: true },
       }),
 
@@ -68,6 +65,9 @@ export async function dashboardRoutes(app: FastifyInstance) {
         where: { tenantId, isActive: true },
       }),
     ])
+
+    // Filtra produtos com estoque <= minStock em JavaScript
+    const productsLowStock = allProducts.filter((p) => p.stock <= p.minStock)
 
     const totalVendasHoje = salesToday.reduce((sum, s) => sum + Number(s.total), 0)
     const totalVendasMes = salesMonth.reduce((sum, s) => sum + Number(s.total), 0)

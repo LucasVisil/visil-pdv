@@ -20,15 +20,34 @@ export function buildApp() {
     bodyLimit: 10485760,
   })
 
+  // Origens permitidas: localhost dev + URL do Netlify via env
+  const allowedOrigins = [
+    'http://localhost:5173',
+    'http://localhost:5174',
+    process.env.CORS_ORIGIN,
+  ].filter(Boolean) as string[]
+
   app.register(cors, {
-    origin: ['http://localhost:5173', 'http://localhost:5174'],
+    origin: (origin, cb) => {
+      // Sem origin (ex: Postman, curl) — permite em dev
+      if (!origin) {
+        return cb(null, true)
+      }
+      const allowed = allowedOrigins.some((o) => origin.startsWith(o))
+      if (allowed) {
+        return cb(null, true)
+      }
+      app.log.warn(`CORS bloqueado para origem: ${origin}`)
+      return cb(new Error(`Origem nao permitida: ${origin}`), false)
+    },
     credentials: true,
   })
 
   app.register(jwt, {
-    secret: process.env.JWT_SECRET ?? 'visil-pdv-secret',
+    secret: process.env.JWT_SECRET ?? 'visil-pdv-secret-troque-em-producao',
   })
 
+  // Health checks
   app.get('/health', async () => {
     return { status: 'ok', app: 'PDV Visil API', version: '1.0.0' }
   })
