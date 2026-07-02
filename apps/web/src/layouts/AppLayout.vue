@@ -1,14 +1,27 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 
 const router = useRouter()
 const auth = useAuthStore()
+const sidebarOpen = ref(false)
 
 function handleLogout() {
   auth.logout()
   router.push('/login')
 }
+
+function closeSidebar() {
+  sidebarOpen.value = false
+}
+
+watch(
+  () => router.currentRoute.value.path,
+  () => {
+    sidebarOpen.value = false
+  }
+)
 
 const navItems = [
   { name: 'Hub', icon: '🏠', route: '/dashboard' },
@@ -26,13 +39,20 @@ const navItems = [
 
 <template>
   <div class="min-h-screen bg-gray-950 text-white">
-    <header class="bg-gray-900 border-b border-gray-800 px-6 py-4 flex items-center justify-between">
+    <header class="bg-gray-900 border-b border-gray-800 px-4 md:px-6 py-4 flex items-center justify-between">
       <div class="flex items-center gap-3">
+        <button
+          @click="sidebarOpen = !sidebarOpen"
+          class="md:hidden text-2xl leading-none text-gray-300 hover:text-white px-1"
+          aria-label="Abrir menu"
+        >
+          ☰
+        </button>
         <img src="/logo.png" alt="PDV Visil" class="w-8 h-8 rounded-lg" />
-        <span class="text-xl font-bold">PDV Visil</span>
+        <span class="text-lg md:text-xl font-bold">PDV Visil</span>
       </div>
       <div class="flex items-center gap-4">
-        <span class="text-sm text-gray-400">{{ auth.user?.name }}</span>
+        <span class="hidden sm:inline text-sm text-gray-400">{{ auth.user?.name }}</span>
         <button
           @click="handleLogout"
           class="text-sm text-gray-400 hover:text-white transition"
@@ -42,8 +62,18 @@ const navItems = [
       </div>
     </header>
 
-    <div class="flex">
-      <aside class="w-56 min-h-[calc(100vh-65px)] bg-gray-900 border-r border-gray-800 p-4 flex flex-col justify-between">
+    <div class="flex relative">
+      <!-- Overlay escuro atrás do menu, só no mobile -->
+      <div
+        v-if="sidebarOpen"
+        @click="closeSidebar"
+        class="fixed inset-0 bg-black/60 z-30 md:hidden"
+      ></div>
+
+      <aside
+        :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+        class="fixed md:static top-[65px] md:top-0 left-0 z-40 w-64 md:w-56 h-[calc(100vh-65px)] md:min-h-[calc(100vh-65px)] bg-gray-900 border-r border-gray-800 p-4 flex flex-col justify-between overflow-y-auto transform transition-transform duration-200 md:translate-x-0"
+      >
         <nav class="space-y-1">
           <router-link
             v-for="item in navItems"
@@ -70,7 +100,7 @@ const navItems = [
         </div>
       </aside>
 
-      <main class="flex-1 p-6">
+      <main class="flex-1 min-w-0 w-full p-4 md:p-6">
         <slot />
       </main>
     </div>

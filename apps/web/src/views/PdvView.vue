@@ -214,9 +214,9 @@ onMounted(async () => {
 
 <template>
   <AppLayout>
-    <div class="flex gap-6 h-[calc(100vh-130px)]">
+    <div class="flex flex-col lg:flex-row gap-4 lg:gap-6 lg:h-[calc(100vh-130px)]">
 
-      <div class="flex-1 flex flex-col gap-4">
+      <div class="flex-1 min-w-0 flex flex-col gap-4">
         <div class="flex items-center justify-between">
           <h2 class="text-2xl font-semibold">PDV</h2>
           <div class="flex items-center gap-2">
@@ -232,7 +232,7 @@ onMounted(async () => {
           class="w-full bg-gray-800 text-white rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
         />
 
-        <div class="grid grid-cols-2 md:grid-cols-3 gap-3 overflow-y-auto">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[45vh] lg:max-h-none overflow-y-auto lg:flex-1">
           <div
             v-for="product in filteredProducts"
             :key="product.id"
@@ -248,7 +248,7 @@ onMounted(async () => {
         </div>
       </div>
 
-      <div class="w-80 flex flex-col bg-gray-900 border border-gray-800 rounded-xl p-4">
+      <div class="w-full lg:w-80 flex flex-col bg-gray-900 border border-gray-800 rounded-xl p-4">
         <h3 class="font-semibold text-lg mb-3">Carrinho</h3>
 
         <div v-if="error" class="bg-red-500/10 border border-red-500 text-red-400 rounded-lg px-3 py-2 mb-3 text-xs">
@@ -266,7 +266,7 @@ onMounted(async () => {
           </select>
         </div>
 
-        <div class="flex-1 overflow-y-auto space-y-2 mb-3">
+        <div class="lg:flex-1 overflow-y-auto space-y-2 mb-3 max-h-[35vh] lg:max-h-none">
           <div v-if="cart.length === 0" class="text-gray-500 text-sm text-center py-8">
             Nenhum item adicionado
           </div>
