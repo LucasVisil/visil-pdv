@@ -26,18 +26,28 @@ export async function settingsRoutes(app: FastifyInstance) {
 
   app.put('/settings', { preHandler: authenticate }, async (request, reply) => {
     const { tenantId } = request.user as { tenantId: string }
-    const { storeName, storeAddress, storePhone, receiptFooter, storeLogo } = request.body as {
+    const {
+      storeName,
+      storeAddress,
+      storePhone,
+      receiptFooter,
+      storeLogo,
+      cardPixFeeRate,
+      simplesNacionalRate,
+    } = request.body as {
       storeName?: string
       storeAddress?: string
       storePhone?: string
       receiptFooter?: string
       storeLogo?: string
+      cardPixFeeRate?: number
+      simplesNacionalRate?: number
     }
 
     const settings = await prisma.tenantSettings.upsert({
       where: { tenantId },
-      update: { storeName, storeAddress, storePhone, receiptFooter, storeLogo },
-      create: { tenantId, storeName, storeAddress, storePhone, receiptFooter, storeLogo },
+      update: { storeName, storeAddress, storePhone, receiptFooter, storeLogo, cardPixFeeRate, simplesNacionalRate },
+      create: { tenantId, storeName, storeAddress, storePhone, receiptFooter, storeLogo, cardPixFeeRate, simplesNacionalRate },
     })
 
     return reply.send({ data: settings })

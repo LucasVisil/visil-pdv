@@ -83,6 +83,17 @@ export async function saleRoutes(app: FastifyInstance) {
           where: { id: item.productId },
           data: { stock: { decrement: item.quantity } },
         })
+
+        // Log de movimentacao: toda baixa de estoque por venda vira um registro de SAIDA
+        await tx.stockMovement.create({
+          data: {
+            tenantId,
+            productId: item.productId,
+            type: 'SAIDA',
+            quantity: item.quantity,
+            reason: `Venda #${newSale.id.slice(0, 8)}`,
+          },
+        })
       }
 
       // Cria divida automaticamente se pagamento for FIADO

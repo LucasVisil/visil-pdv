@@ -10,6 +10,8 @@ interface Settings {
   storePhone: string | null
   storeLogo: string | null
   receiptFooter: string | null
+  cardPixFeeRate: number | string | null
+  simplesNacionalRate: number | string | null
 }
 
 const settings = ref<Settings | null>(null)
@@ -24,6 +26,8 @@ const form = ref({
   storePhone: '',
   receiptFooter: '',
   storeLogo: '',
+  cardPixFeeRate: 2,
+  simplesNacionalRate: 4,
 })
 
 function handleLogoUpload(event: Event) {
@@ -48,6 +52,8 @@ async function loadSettings() {
       storePhone: response.data.storePhone ?? '',
       receiptFooter: response.data.receiptFooter ?? '',
       storeLogo: response.data.storeLogo ?? '',
+      cardPixFeeRate: response.data.cardPixFeeRate != null ? Number(response.data.cardPixFeeRate) : 2,
+      simplesNacionalRate: response.data.simplesNacionalRate != null ? Number(response.data.simplesNacionalRate) : 4,
     }
   } catch (e: unknown) {
     error.value = e instanceof Error ? e.message : 'Erro ao carregar configuracoes'
@@ -146,6 +152,37 @@ onMounted(loadSettings)
                   <p class="text-xs text-gray-500 mt-1">PNG, JPG ou SVG. Max 2MB.</p>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
+          <h3 class="text-lg font-semibold mb-1">Taxas do Holerite Mensal</h3>
+          <p class="text-sm text-gray-400 mb-4">Usadas no calculo do Faturamento Liquido em Relatorios &gt; Holerite Mensal</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="text-sm text-gray-400 block mb-1">Taxa Cartao / PIX (%)</label>
+              <input
+                v-model.number="form.cardPixFeeRate"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="Ex: 2.00"
+                class="w-full bg-gray-800 text-white rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <p class="text-xs text-gray-500 mt-1">Aplicada sobre vendas em PIX, Credito e Debito</p>
+            </div>
+            <div>
+              <label class="text-sm text-gray-400 block mb-1">Taxa Simples Nacional (%)</label>
+              <input
+                v-model.number="form.simplesNacionalRate"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="Ex: 4.00"
+                class="w-full bg-gray-800 text-white rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <p class="text-xs text-gray-500 mt-1">Aplicada sobre o faturamento bruto total</p>
             </div>
           </div>
         </div>

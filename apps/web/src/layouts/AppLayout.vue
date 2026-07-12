@@ -32,6 +32,10 @@ const navItems = [
   { name: 'Fiado', icon: '📋', route: '/fiado' },
   { name: 'Financeiro', icon: '💰', route: '/financeiro' },
   { name: 'Relatorios', icon: '📊', route: '/relatorios' },
+  { name: 'Geral e Indicadores', icon: '📈', route: '/analytics/geral' },
+  { name: 'Estoque e Valorizacao', icon: '🗃️', route: '/analytics/estoque' },
+  { name: 'Clientes e Campanhas', icon: '🎂', route: '/analytics/clientes' },
+  { name: 'Holerite Mensal', icon: '🧮', route: '/analytics/holerite' },
   { name: 'Configuracoes', icon: '⚙️', route: '/settings' },
   { name: 'Onboarding', icon: '🎯', route: '/onboarding' },
 ]

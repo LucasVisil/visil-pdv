@@ -78,6 +78,30 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/analytics/geral',
+      name: 'analytics-geral',
+      component: () => import('../views/GeralIndicadoresView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/analytics/estoque',
+      name: 'analytics-estoque',
+      component: () => import('../views/EstoqueValorizacaoView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/analytics/clientes',
+      name: 'analytics-clientes',
+      component: () => import('../views/ClientesCampanhasView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/analytics/holerite',
+      name: 'analytics-holerite',
+      component: () => import('../views/HoleriteView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/settings',
       name: 'settings',
       component: () => import('../views/SettingsView.vue'),

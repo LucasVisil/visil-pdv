@@ -27,6 +27,8 @@ model Tenant {
   settings  TenantSettings?
   debts     Debt[]
   onboarding  Onboarding?
+  stockMovements   StockMovement[]
+  monthlyClosings  MonthlyClosing[]
 
   @@map("tenants")
 }
@@ -64,6 +66,7 @@ model Product {
 
   tenant       Tenant     @relation(fields: [tenantId], references: [id])
   saleItems    SaleItem[]
+  stockMovements StockMovement[]
 
   @@map("products")
 }
@@ -143,6 +146,8 @@ model TenantSettings {
   storePhone     String?
   storeLogo      String?  @db.LongText
   receiptFooter  String?  @default("Obrigado pela preferencia!")
+  cardPixFeeRate       Decimal  @default(2.00) @db.Decimal(5, 2)
+  simplesNacionalRate  Decimal  @default(4.00) @db.Decimal(5, 2)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -202,6 +207,46 @@ model Onboarding {
   @@map("onboardings")
 }
 
+/// Registro de cada movimentacao de estoque (entrada, saida por venda, ou ajuste manual)
+model StockMovement {
+  id         String        @id @default(uuid())
+  tenantId   String
+  productId  String
+  type       MovementType
+  quantity   Int
+  reason     String?
+  createdAt  DateTime      @default(now())
+
+  tenant     Tenant        @relation(fields: [tenantId], references: [id])
+  product    Product       @relation(fields: [productId], references: [id])
+
+  @@map("stock_movements")
+  @@index([tenantId, productId])
+  @@index([tenantId, createdAt])
+}
+
+/// Snapshot definitivo do fechamento mensal (Holerite), gerado ao clicar em "Fechar Mes"
+model MonthlyClosing {
+  id                String    @id @default(uuid())
+  tenantId          String
+  month             Int
+  year              Int
+  grossRevenue      Decimal   @db.Decimal(10, 2)
+  cmv               Decimal   @db.Decimal(10, 2)
+  fees              Decimal   @db.Decimal(10, 2)
+  taxes             Decimal   @db.Decimal(10, 2)
+  netRevenue        Decimal   @db.Decimal(10, 2)
+  cashBalance       Decimal   @db.Decimal(10, 2)
+  stockValueCost    Decimal   @db.Decimal(10, 2)
+  stockValueSale    Decimal   @db.Decimal(10, 2)
+  closedAt          DateTime  @default(now())
+
+  tenant            Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, month, year])
+  @@map("monthly_closings")
+}
+
 enum TenantStatus {
   PENDING
   ACTIVE
@@ -245,4 +290,10 @@ enum ParcelStatus {
   PENDING
   PAID
   OVERDUE
+}
+
+enum MovementType {
+  ENTRADA
+  SAIDA
+  AJUSTE
 }

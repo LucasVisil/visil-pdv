@@ -43,16 +43,35 @@ export async function productRoutes(app: FastifyInstance) {
       minStock?: number
     }
 
-    const product = await prisma.product.create({
-      data: {
-        tenantId,
-        name,
-        ean,
-        costPrice,
-        salePrice,
-        stock: stock ?? 0,
-        minStock: minStock ?? 5,
-      },
+    const initialStock = stock ?? 0
+
+    const product = await prisma.$transaction(async (tx) => {
+      const created = await tx.product.create({
+        data: {
+          tenantId,
+          name,
+          ean,
+          costPrice,
+          salePrice,
+          stock: initialStock,
+          minStock: minStock ?? 5,
+        },
+      })
+
+      // Log de movimentacao: cadastro inicial com estoque > 0 conta como ENTRADA
+      if (initialStock > 0) {
+        await tx.stockMovement.create({
+          data: {
+            tenantId,
+            productId: created.id,
+            type: 'ENTRADA',
+            quantity: initialStock,
+            reason: 'Cadastro inicial',
+          },
+        })
+      }
+
+      return created
     })
 
     return reply.status(201).send({ data: product })
@@ -79,9 +98,32 @@ export async function productRoutes(app: FastifyInstance) {
       return reply.status(404).send({ error: 'Produto não encontrado' })
     }
 
-    const product = await prisma.product.update({
-      where: { id },
-      data: body,
+    // Se o estoque foi alterado manualmente, calcula o delta pra logar a movimentacao
+    let stockDelta = 0
+    if (typeof body.stock === 'number' && body.stock !== existing.stock) {
+      stockDelta = body.stock - existing.stock
+    }
+
+    const product = await prisma.$transaction(async (tx) => {
+      const updated = await tx.product.update({
+        where: { id },
+        data: body,
+      })
+
+      if (stockDelta !== 0) {
+        await tx.stockMovement.create({
+          data: {
+            tenantId,
+            productId: id,
+            // Aumento manual = ENTRADA (reposicao). Reducao manual = AJUSTE (perda/correcao).
+            type: stockDelta > 0 ? 'ENTRADA' : 'AJUSTE',
+            quantity: Math.abs(stockDelta),
+            reason: stockDelta > 0 ? 'Reposicao manual' : 'Ajuste/perda manual',
+          },
+        })
+      }
+
+      return updated
     })
 
     return reply.send({ data: product })
