@@ -149,8 +149,8 @@ onMounted(loadData)
 
       <div v-if="loading" class="text-gray-400">Carregando...</div>
 
-      <div v-else class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden">
-        <table class="w-full">
+      <div v-else class="bg-gray-900 rounded-xl border border-gray-800 overflow-x-auto">
+        <table class="w-full min-w-[640px]">
           <thead>
             <tr class="border-b border-gray-800 text-gray-400 text-sm">
               <th class="text-left px-4 py-3">Descricao</th>

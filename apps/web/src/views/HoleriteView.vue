@@ -184,37 +184,39 @@ onMounted(async () => {
             </div>
           </div>
 
-          <table class="w-full text-xs mb-3">
-            <thead>
-              <tr class="text-gray-500 text-left border-b border-gray-800">
-                <th class="pb-2">Descricao</th>
-                <th class="pb-2 text-right">Vencimentos (+)</th>
-                <th class="pb-2 text-right">Descontos (-)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="border-b border-gray-800/50">
-                <td class="py-2">Faturamento Bruto de Vendas ({{ data.salesCount ?? '-' }} vendas)</td>
-                <td class="py-2 text-right text-green-400">{{ formatCurrency(data.grossRevenue) }}</td>
-                <td class="py-2 text-right">-</td>
-              </tr>
-              <tr class="border-b border-gray-800/50">
-                <td class="py-2">Custo de Mercadoria Vendida (CMV)</td>
-                <td class="py-2 text-right">-</td>
-                <td class="py-2 text-right text-red-400">{{ formatCurrency(data.cmv) }}</td>
-              </tr>
-              <tr class="border-b border-gray-800/50">
-                <td class="py-2">Taxas de Intermediacao Financeira (PIX/Cartao{{ data.cardPixFeeRate ? ' ' + data.cardPixFeeRate + '%' : '' }})</td>
-                <td class="py-2 text-right">-</td>
-                <td class="py-2 text-right text-red-400">{{ formatCurrency(data.fees) }}</td>
-              </tr>
-              <tr>
-                <td class="py-2">Provisao de Impostos (Simples{{ data.simplesNacionalRate ? ' ' + data.simplesNacionalRate + '%' : '' }})</td>
-                <td class="py-2 text-right">-</td>
-                <td class="py-2 text-right text-red-400">{{ formatCurrency(data.taxes) }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[520px] text-xs mb-3">
+              <thead>
+                <tr class="text-gray-500 text-left border-b border-gray-800">
+                  <th class="pb-2">Descricao</th>
+                  <th class="pb-2 text-right">Vencimentos (+)</th>
+                  <th class="pb-2 text-right">Descontos (-)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="border-b border-gray-800/50">
+                  <td class="py-2">Faturamento Bruto de Vendas ({{ data.salesCount ?? '-' }} vendas)</td>
+                  <td class="py-2 text-right text-green-400">{{ formatCurrency(data.grossRevenue) }}</td>
+                  <td class="py-2 text-right">-</td>
+                </tr>
+                <tr class="border-b border-gray-800/50">
+                  <td class="py-2">Custo de Mercadoria Vendida (CMV)</td>
+                  <td class="py-2 text-right">-</td>
+                  <td class="py-2 text-right text-red-400">{{ formatCurrency(data.cmv) }}</td>
+                </tr>
+                <tr class="border-b border-gray-800/50">
+                  <td class="py-2">Taxas de Intermediacao Financeira (PIX/Cartao{{ data.cardPixFeeRate ? ' ' + data.cardPixFeeRate + '%' : '' }})</td>
+                  <td class="py-2 text-right">-</td>
+                  <td class="py-2 text-right text-red-400">{{ formatCurrency(data.fees) }}</td>
+                </tr>
+                <tr>
+                  <td class="py-2">Provisao de Impostos (Simples{{ data.simplesNacionalRate ? ' ' + data.simplesNacionalRate + '%' : '' }})</td>
+                  <td class="py-2 text-right">-</td>
+                  <td class="py-2 text-right text-red-400">{{ formatCurrency(data.taxes) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
           <div class="border-t border-dashed border-gray-700 pt-3 flex justify-between text-xs text-gray-400">
             <span>Total Vencimentos: {{ formatCurrency(data.grossRevenue) }}</span>

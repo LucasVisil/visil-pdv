@@ -79,7 +79,7 @@ onMounted(load)
             Nenhum produto abaixo do estoque minimo. Tudo certo por aqui!
           </div>
           <div v-else class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="w-full min-w-[520px] text-sm">
               <thead>
                 <tr class="text-left text-gray-500 border-b border-gray-800">
                   <th class="pb-2 font-medium">Produto</th>
@@ -109,7 +109,7 @@ onMounted(load)
           </div>
           <p class="text-xs text-gray-500 mb-4">Acompanhamento semanal do mes atual</p>
           <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="w-full min-w-[560px] text-sm">
               <thead>
                 <tr class="text-left text-gray-500 border-b border-gray-800">
                   <th class="pb-2 font-medium">Periodo</th>
