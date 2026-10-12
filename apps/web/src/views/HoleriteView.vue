@@ -230,29 +230,27 @@ onMounted(async () => {
         </div>
       </template>
     </div>
-
-    <Teleport to="head">
-      <style>
-        @media print {
-          body * { visibility: hidden; }
-          #holerite-print, #holerite-print * { visibility: visible; }
-          #holerite-print {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            background: white !important;
-            color: black !important;
-            border: none !important;
-          }
-          #holerite-print .text-green-400,
-          #holerite-print .text-red-400,
-          #holerite-print .text-gray-400,
-          #holerite-print .text-gray-500 {
-            color: black !important;
-          }
-        }
-      </style>
-    </Teleport>
   </AppLayout>
 </template>
+
+<style>
+@media print {
+  body * { visibility: hidden; }
+  #holerite-print, #holerite-print * { visibility: visible; }
+  #holerite-print {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: white !important;
+    color: black !important;
+    border: none !important;
+  }
+  #holerite-print .text-green-400,
+  #holerite-print .text-red-400,
+  #holerite-print .text-gray-400,
+  #holerite-print .text-gray-500 {
+    color: black !important;
+  }
+}
+</style>
