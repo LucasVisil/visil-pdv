@@ -217,12 +217,13 @@ onMounted(loadData)
       </div>
 
       <!-- Tabela completa -->
-      <div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden">
+      <div class="bg-gray-900 rounded-xl border border-gray-800">
         <div class="px-4 py-3 border-b border-gray-800 flex items-center justify-between">
           <h3 class="text-sm font-semibold">Todas as Vendas do Periodo</h3>
           <span class="text-xs text-gray-400">{{ filteredSales().length }} registros</span>
         </div>
-        <table class="w-full">
+        <div class="overflow-x-auto">
+        <table class="w-full min-w-[560px]">
           <thead>
             <tr class="border-b border-gray-800 text-gray-400 text-sm">
               <th class="text-left px-4 py-3">Data</th>
@@ -247,6 +248,7 @@ onMounted(loadData)
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   </AppLayout>

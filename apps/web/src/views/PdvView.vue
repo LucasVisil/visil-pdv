@@ -3,7 +3,9 @@ import { ref, onMounted, computed } from 'vue'
 import { api } from '../services/api'
 import { db } from '../db'
 import { syncFromServer, syncPendingSales } from '../services/sync'
+import { useAuthStore } from '../stores/auth'
 import AppLayout from '../layouts/AppLayout.vue'
+import ReceiptPrint from '../components/ReceiptPrint.vue'
 
 interface Product {
   id: string
@@ -26,6 +28,8 @@ interface CartItem {
   unitPrice: number
 }
 
+const auth = useAuthStore()
+
 const products = ref<Product[]>([])
 const customers = ref<Customer[]>([])
 const search = ref('')
@@ -33,9 +37,11 @@ const selectedCustomer = ref<Customer | null>(null)
 const cart = ref<CartItem[]>([])
 const payment = ref('DINHEIRO')
 const discount = ref(0)
+const showCheckout = ref(false)
 const showReceipt = ref(false)
 const lastSale = ref<any>(null)
 const error = ref('')
+const checkoutError = ref('')
 const isOnline = ref(navigator.onLine)
 
 const paymentOptions = [
@@ -121,14 +127,23 @@ async function loadCustomers() {
   }
 }
 
-async function finalizeSale() {
-  error.value = ''
+function openCheckout() {
   if (cart.value.length === 0) {
     error.value = 'Adicione pelo menos um produto'
     return
   }
+  checkoutError.value = ''
+  showCheckout.value = true
+}
+
+async function finalizeSale() {
+  checkoutError.value = ''
+  if (cart.value.length === 0) {
+    checkoutError.value = 'Adicione pelo menos um produto'
+    return
+  }
   if (payment.value === 'FIADO' && !selectedCustomer.value) {
-    error.value = 'Selecione um cliente para venda fiado'
+    checkoutError.value = 'Selecione um cliente para venda fiado'
     return
   }
 
@@ -147,6 +162,7 @@ async function finalizeSale() {
       lastSale.value = response.data
     } else {
       const tempId = `offline-${Date.now()}`
+      const createdAt = new Date().toISOString()
       await db.pendingSales.add({
         tempId,
         tenantId: '',
@@ -161,22 +177,28 @@ async function finalizeSale() {
           unitPrice: i.unitPrice,
           total: i.unitPrice * i.quantity,
         })),
-        createdAt: new Date().toISOString(),
+        createdAt,
         synced: false,
       })
       lastSale.value = {
+        id: tempId,
+        total: finalTotal.value,
+        discount: discount.value,
+        payment: payment.value,
+        createdAt,
         customer: selectedCustomer.value ? { name: selectedCustomer.value.name } : null,
+        user: { name: auth.user?.name ?? 'Operador' },
         items: cart.value.map(i => ({
           product: { name: i.name },
           quantity: i.quantity,
+          unitPrice: i.unitPrice,
           total: i.unitPrice * i.quantity,
         })),
-        total: finalTotal.value,
-        payment: payment.value,
         offline: true,
       }
     }
 
+    showCheckout.value = false
     showReceipt.value = true
     cart.value = []
     discount.value = 0
@@ -184,8 +206,13 @@ async function finalizeSale() {
     payment.value = 'DINHEIRO'
     if (isOnline.value) await loadProducts()
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : 'Erro ao finalizar venda'
+    checkoutError.value = e instanceof Error ? e.message : 'Erro ao finalizar venda'
   }
+}
+
+function closeReceipt() {
+  showReceipt.value = false
+  lastSale.value = null
 }
 
 function formatCurrency(value: number) {
@@ -232,7 +259,7 @@ onMounted(async () => {
           class="w-full bg-gray-800 text-white rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
         />
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[45vh] lg:max-h-none overflow-y-auto lg:flex-1">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[40vh] lg:max-h-none overflow-y-auto lg:flex-1">
           <div
             v-for="product in filteredProducts"
             :key="product.id"
@@ -248,25 +275,18 @@ onMounted(async () => {
         </div>
       </div>
 
-      <div class="w-full lg:w-80 flex flex-col bg-gray-900 border border-gray-800 rounded-xl p-4">
-        <h3 class="font-semibold text-lg mb-3">Carrinho</h3>
+      <!-- Carrinho: prioriza a visualizacao da lista, detalhes da venda ficam no checkout -->
+      <div class="w-full lg:w-96 flex flex-col bg-gray-900 border border-gray-800 rounded-xl p-4 lg:min-h-0">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-semibold text-lg">Carrinho</h3>
+          <span v-if="cart.length > 0" class="text-xs text-gray-400">{{ cart.length }} {{ cart.length === 1 ? 'item' : 'itens' }}</span>
+        </div>
 
         <div v-if="error" class="bg-red-500/10 border border-red-500 text-red-400 rounded-lg px-3 py-2 mb-3 text-xs">
           {{ error }}
         </div>
 
-        <div class="mb-3">
-          <label class="text-xs text-gray-400 block mb-1">Cliente (opcional)</label>
-          <select
-            v-model="selectedCustomer"
-            class="w-full bg-gray-800 text-white rounded-lg px-3 py-2 text-sm outline-none"
-          >
-            <option :value="null">Venda avulsa</option>
-            <option v-for="c in customers" :key="c.id" :value="c">{{ c.name }}</option>
-          </select>
-        </div>
-
-        <div class="lg:flex-1 overflow-y-auto space-y-2 mb-3 max-h-[35vh] lg:max-h-none">
+        <div class="flex-1 min-h-[30vh] lg:min-h-0 overflow-y-auto space-y-2 mb-3">
           <div v-if="cart.length === 0" class="text-gray-500 text-sm text-center py-8">
             Nenhum item adicionado
           </div>
@@ -290,6 +310,46 @@ onMounted(async () => {
           </div>
         </div>
 
+        <div class="border-t border-gray-700 pt-3">
+          <div class="flex justify-between font-bold text-lg mb-3">
+            <span>Total</span>
+            <span class="text-blue-400">{{ formatCurrency(cartTotal) }}</span>
+          </div>
+
+          <button
+            @click="openCheckout"
+            :disabled="cart.length === 0"
+            class="w-full bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl transition"
+          >
+            Finalizar Venda
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Checkout: detalhes da venda (cliente, desconto, pagamento) antes de confirmar -->
+    <div v-if="showCheckout" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 px-4">
+      <div class="bg-gray-900 rounded-2xl p-6 w-full max-w-sm border border-gray-800 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-semibold">Finalizar Venda</h3>
+          <button @click="showCheckout = false" class="text-gray-400 hover:text-white">✕</button>
+        </div>
+
+        <div v-if="checkoutError" class="bg-red-500/10 border border-red-500 text-red-400 rounded-lg px-3 py-2 mb-3 text-xs">
+          {{ checkoutError }}
+        </div>
+
+        <div class="mb-3">
+          <label class="text-xs text-gray-400 block mb-1">Cliente (opcional)</label>
+          <select
+            v-model="selectedCustomer"
+            class="w-full bg-gray-800 text-white rounded-lg px-3 py-2 text-sm outline-none"
+          >
+            <option :value="null">Venda avulsa</option>
+            <option v-for="c in customers" :key="c.id" :value="c">{{ c.name }}</option>
+          </select>
+        </div>
+
         <div class="mb-3">
           <label class="text-xs text-gray-400 block mb-1">Desconto (R$)</label>
           <input
@@ -301,7 +361,7 @@ onMounted(async () => {
           />
         </div>
 
-        <div class="mb-3">
+        <div class="mb-4">
           <label class="text-xs text-gray-400 block mb-1">Pagamento</label>
           <div class="grid grid-cols-2 gap-1">
             <button
@@ -316,7 +376,7 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div class="border-t border-gray-700 pt-3 mb-3">
+        <div class="border-t border-gray-700 pt-3 mb-4">
           <div class="flex justify-between text-sm text-gray-400 mb-1">
             <span>Subtotal</span>
             <span>{{ formatCurrency(cartTotal) }}</span>
@@ -331,49 +391,29 @@ onMounted(async () => {
           </div>
         </div>
 
-        <button
-          @click="finalizeSale"
-          :disabled="cart.length === 0"
-          class="w-full bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl transition"
-        >
-          Finalizar Venda
-        </button>
+        <div class="flex gap-3">
+          <button @click="showCheckout = false" class="flex-1 bg-gray-800 hover:bg-gray-700 text-white py-3 rounded-xl transition">Cancelar</button>
+          <button @click="finalizeSale" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl transition">Confirmar Venda</button>
+        </div>
       </div>
     </div>
 
-    <!-- Comprovante -->
+    <!-- Comprovante: aparece apos a venda confirmada, com opcao de imprimir -->
     <div v-if="showReceipt" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 px-4">
-      <div class="bg-gray-900 rounded-2xl p-6 w-full max-w-sm border border-gray-800">
+      <div class="bg-gray-900 rounded-2xl p-6 w-full max-w-sm border border-gray-800 max-h-[90vh] overflow-y-auto">
         <div class="text-center mb-4">
           <span class="text-4xl">✅</span>
           <h3 class="text-xl font-bold mt-2">
             {{ lastSale?.offline ? 'Venda Salva Offline!' : 'Venda Finalizada!' }}
           </h3>
           <p v-if="lastSale?.offline" class="text-yellow-400 text-xs mt-1">Sera sincronizada quando voltar online</p>
-          <p class="text-gray-400 text-sm mt-1">{{ lastSale?.customer?.name ?? 'Venda avulsa' }}</p>
         </div>
 
-        <div class="space-y-1 mb-4">
-          <div v-for="(item, index) in lastSale?.items" :key="index" class="flex justify-between text-sm">
-            <span class="text-gray-400">{{ item.product.name }} x{{ item.quantity }}</span>
-            <span>{{ formatCurrency(Number(item.total)) }}</span>
-          </div>
-        </div>
-
-        <div class="border-t border-gray-700 pt-3 mb-4">
-          <div class="flex justify-between font-bold">
-            <span>Total</span>
-            <span class="text-green-400">{{ formatCurrency(Number(lastSale?.total)) }}</span>
-          </div>
-          <div class="flex justify-between text-sm text-gray-400 mt-1">
-            <span>Pagamento</span>
-            <span>{{ lastSale?.payment }}</span>
-          </div>
-        </div>
+        <ReceiptPrint v-if="lastSale" :sale="lastSale" />
 
         <button
-          @click="showReceipt = false"
-          class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition"
+          @click="closeReceipt"
+          class="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition"
         >
           Nova Venda
         </button>

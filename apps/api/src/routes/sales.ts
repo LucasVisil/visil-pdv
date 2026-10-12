@@ -75,6 +75,7 @@ export async function saleRoutes(app: FastifyInstance) {
         include: {
           items: { include: { product: { select: { name: true } } } },
           customer: { select: { name: true } },
+          user: { select: { name: true } },
         },
       })
 
